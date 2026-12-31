@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Runs subforge in Docker as if it were installed: mounts only the folders named on the command line.
+set -euo pipefail
+
+mounts=()
+args=()
+
+add_mount() { # folder, mode
+  local m="type=bind,source=$1,target=$1$2" seen
+  for seen in ${mounts[@]+"${mounts[@]}"}; do
+    if [[ $seen == "type=bind,source=$1,target=$1" || $seen == "$m" ]]; then return; fi
+  done
+  mounts+=(--mount "$m")
+}
+
+resolve() { # option, path: sets $resolved and mounts what is needed
+  if [[ $1 == --input ]]; then
+    resolved=$(cd "$2" && pwd -P) || exit 2
+    add_mount "$resolved" ""
+  else
+    local dir
+    dir=$(cd "$(dirname "$2")" && pwd -P) || exit 2
+    resolved="${dir%/}/$(basename "$2")"
+    if [[ $1 == --config ]]; then add_config "$resolved"; else add_mount "$dir" ""; fi
+  fi
+}
+
+add_config() { # mounted alone, away from the videos, so the two can share a folder
+  [[ -f $1 ]] || { echo "error: no such config file: $1" >&2; exit 2; }
+  mounts+=(--mount "type=bind,source=$1,target=/config.yaml,readonly")
+  resolved=/config.yaml
+}
+
+has_config=
+while (($#)); do
+  case $1 in
+    --input | --file | --config)
+      (($# > 1)) || { echo "error: $1 needs a path" >&2; exit 2; }
+      resolve "$1" "$2"
+      [[ $1 == --config ]] && has_config=1
+      args+=("$1" "$resolved")
+      shift 2
+      ;;
+    --input=* | --file=* | --config=*)
+      option=${1%%=*}
+      resolve "$option" "${1#*=}"
+      [[ $option == --config ]] && has_config=1
+      args+=("$option" "$resolved")
+      shift
+      ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+if [[ -z $has_config && -f subforge.yaml ]]; then
+  add_config "$(pwd -P)/subforge.yaml"
+  args+=(--config "$resolved")
+fi
+
+tty=()
+[[ -t 0 && -t 2 ]] && tty=(-it)
+exec docker run --rm --init ${tty[@]+"${tty[@]}"} \
+  --user "$(id -u):$(id -g)" \
+  -v subforge-models:/models \
+  -e SUBFORGE_LOG_LEVEL -e SUBFORGE_PROVIDER -e SUBFORGE_LANGUAGE -e SUBFORGE_CONCURRENCY \
+  ${mounts[@]+"${mounts[@]}"} \
+  "${SUBFORGE_IMAGE:-subforge}" ${args[@]+"${args[@]}"}

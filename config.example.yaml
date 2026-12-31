@@ -1,0 +1,25 @@
+# Every setting is optional; these are the defaults.
+log:
+  level: info          # error, warn, info, debug, trace
+  format: text         # text or json
+
+processing:
+  recursive: false
+  concurrency: 2       # videos processed at the same time
+  overwrite: false     # replace existing subtitles
+  retry_attempts: 3    # extra attempts after temporary failures, such as network errors
+
+transcription:
+  provider: tinyasr
+  language: en
+  providers:
+    tinyasr:
+      # model_dir: /path/to/models   # the Docker image uses /models
+      threads: 4
+      beam: 4          # 1 is fastest
+
+subtitles:
+  max_characters_per_line: 42
+  max_lines: 2
+  max_duration_seconds: 7
+  split_pause_seconds: 0.8   # a silence this long always starts a new subtitle
