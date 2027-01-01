@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# release-notes TAG FILE: checks that TAG matches Cargo.toml, writes its CHANGELOG.md section to FILE and prints the
+# version.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+[[ $1 == "v$version" ]] || { echo "error: tag $1 does not match version $version in Cargo.toml" >&2; exit 1; }
+awk -v heading="## $version" '$0 == heading { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$2"
+grep -q '[^[:space:]]' "$2" || { echo "error: CHANGELOG.md has no section \"## $version\"" >&2; exit 1; }
+echo "$version"

@@ -1,5 +1,7 @@
 # subforge
 
+[![CI](https://github.com/nimolix/subforge/actions/workflows/ci.yml/badge.svg)](https://github.com/nimolix/subforge/actions/workflows/ci.yml)
+
 Creates `.srt` subtitles for a folder of videos. Speech recognition runs locally with
 [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR): no API key, and no audio leaves your computer.
 The videos are never modified.
@@ -13,6 +15,13 @@ docker build -t subforge .      # or: make build
 ```
 
 The first build takes a few minutes; later ones reuse the cache. Run it again after changing the code.
+
+Or skip the build and use the published image, available from v0.1.0 (x86-64; not tested on Apple Silicon):
+
+```bash
+docker pull ghcr.io/nimolix/subforge
+docker tag ghcr.io/nimolix/subforge subforge
+```
 
 To type `subforge` from anywhere, put the wrapper script on your PATH (optional; otherwise use `scripts/subforge`):
 
@@ -105,3 +114,17 @@ Nothing else changes.
 ## Develop
 
 `make test`, `make lint` and `make fmt` run in Docker. TinyASR's source is in `third_party/` (Apache-2.0).
+
+## Release
+
+1. On `develop`, set the version in `Cargo.toml`, run `make lock` to update `Cargo.lock`, and add a section to
+   `CHANGELOG.md`.
+2. Open a pull request from `develop` to `main` and merge it with a merge commit.
+3. Tag `main`: `git switch main && git pull && git tag v0.1.0 && git push origin v0.1.0`
+
+GitHub Actions then tests the tag, publishes `ghcr.io/nimolix/subforge` and creates the release. It stops if the tag,
+`Cargo.toml` and `CHANGELOG.md` disagree.
+
+## Licence
+
+[Apache-2.0](LICENSE). Other software it uses is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

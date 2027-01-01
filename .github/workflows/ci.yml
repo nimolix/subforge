@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The same commands as on a developer's machine: tests, lint, and the release image.
+        task: [test, lint, build]
+    steps:
+      - uses: actions/checkout@v7
+      - run: make ${{ matrix.task }}
+      - if: matrix.task == 'build'
+        run: docker run --rm subforge providers
