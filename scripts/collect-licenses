@@ -1,0 +1,15 @@
+#!/bin/sh
+# collect-licenses DIR: copies the licence texts of every Rust library compiled into the program, as their licences ask.
+set -eu
+out=$1
+mkdir -p "$out"
+cargo tree --locked --edges normal --prefix none --format '{p}' | sort -u | while read -r name version rest; do
+  case $rest in
+    *"(/"*third_party/tinyasr*) src=third_party/tinyasr ;;
+    "(/"*) continue ;; # subforge itself
+    *) src=$(ls -d "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/"$name-${version#v}") ;;
+  esac
+  mkdir -p "$out/$name"
+  find "$src" -maxdepth 1 -type f \( -iname 'licen[sc]e*' -o -iname 'copying*' -o -iname 'notice*' \) -exec cp {} "$out/$name/" \;
+  [ -n "$(ls "$out/$name")" ] || { echo "warning: $name $version has no licence file" >&2; cp "$src/Cargo.toml" "$out/$name/"; }
+done

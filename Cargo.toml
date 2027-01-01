@@ -3,6 +3,9 @@ name = "subforge"
 version = "0.1.0"
 edition = "2024"
 description = "Batch-generate SRT subtitles for videos with local speech recognition"
+license = "Apache-2.0"
+repository = "https://github.com/nimolix/subforge"
+publish = false
 
 [dependencies]
 anyhow = "1"
