@@ -6,6 +6,8 @@ Creates `.srt` subtitles for a folder of videos. Speech recognition runs locally
 [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR): no API key, and no audio leaves your computer.
 The videos are never modified.
 
+![subforge creating subtitles for a folder of videos, then a talk playing with them](docs/demo.gif)
+
 ## Install
 
 You need Docker, and nothing else. From this folder:
